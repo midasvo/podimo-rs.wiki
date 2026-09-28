@@ -41,7 +41,7 @@ RUSTFLAGS="-D warnings" cargo test --all --locked
 - The integration tests mock Podimo's API with [wiremock](https://crates.io/crates/wiremock). The mock answers by the operation name in the GraphQL query: `AuthorizationPreregisterUser`, `OnboardingQuery`, `AuthorizationAuthorize`, `ChannelEpisodesQuery`, `AudiobookResultsQuery` and `ShortLivedAudiobookMediaUrlQuery`.
 - Tests build a `Config` directly, with `graphql_url` pointing at the mock server, instead of setting environment variables. That keeps tests that run in parallel apart.
 - Tests that render feeds fill the file-size cache in advance, so no HEAD request leaves the machine.
-- The transcode tests in `podimo/hls.rs` make a test tone with ffmpeg, convert it, and check the result, the M4A length with ffprobe.
+- The transcode tests in `podimo/hls.rs` make a test tone with ffmpeg, convert it, and check the result: the MP3's bitrate, and the M4A's structure and length, with ffprobe.
 - To try a running instance against your own mock, set `PODIMO_GRAPHQL_URL` to the mock's address.
 
 ## Dependency updates
