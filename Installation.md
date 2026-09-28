@@ -6,6 +6,7 @@ This page gets podimo-rs running in Docker, up to the point where you can open i
 
 - Docker. For the Compose steps, also the Docker Compose plugin.
 - A folder where podimo-rs can keep its cache.
+- Some free disk space: podimo-rs keeps recently downloaded `.m4a` episodes in the container's `/tmp`, 2 GB at most.
 
 ## Run it with Docker Compose
 
@@ -133,15 +134,35 @@ To stay on a release instead of `latest`, use its tag, for example `ghcr.io/mida
 
 ### From 1.2.0 to latest
 
-These are the changes on `latest` that you notice:
+These are the changes on `latest` that you notice.
 
-- **The cache format changed.** podimo-rs now keeps its cache as JSON files in `cache/tokens`, `cache/podcasts`, `cache/audiobook_meta`, `cache/audiobook_audio` and `cache/head`. On its first start it deletes the `.bin` files that 1.2.0 left in the old `cache/*_cache` folders, and logs a line like `removed 12 bincode files from /app/cache/tokens_cache` for each folder. Folders that are empty afterwards are removed. Other files stay.
-- **Each login and each feed is fetched from Podimo once more** after the update, because the old cache isn't read.
-- **Episode lists and audiobook details now survive a restart.** 1.2.0 fetched them again after every restart.
+**Cache**
 
-If you go back to 1.2.0, it doesn't read the new files and starts with an empty cache.
+- podimo-rs now keeps its cache as JSON files in `cache/tokens`, `cache/podcasts`, `cache/audiobook_meta`, `cache/audiobook_audio` and `cache/head`. On its first start it deletes the `.bin` files that 1.2.0 left in the old `cache/*_cache` folders, and logs a line like `removed 12 bincode files from /app/cache/tokens_cache` for each folder. Folders that are empty afterwards are removed. Other files stay.
+- Episode lists and audiobook details are now cached per account, and they survive a restart. 1.2.0 shared them between accounts and fetched them again after every restart.
+- Each login and each feed is fetched from Podimo once more after the update. If you go back to 1.2.0, it starts with an empty cache.
 
-The other changes since 1.2.0 are dependency updates.
+**Episodes**
+
+- An `.m4a` episode is now fetched in full before the download starts, and kept for an hour. Apps get its size and can seek and resume. See [[Stream Formats]].
+- At most 16 episode downloads run at the same time, 4 of them as MP3. Further requests get `503` with `Retry-After`.
+- Episode dates in feeds are now in the format RSS requires, and characters that XML doesn't allow are removed.
+
+**Logins and links**
+
+- A wrong password now gives `401` instead of `503`. When Podimo rejects a saved login, podimo-rs drops it and logs in again.
+- A feed requested on `PODIMO_HOSTNAME` gets episode links with `PODIMO_PROTOCOL`, even when the proxy doesn't send `X-Forwarded-Proto`. The new `STREAM_LINKS_FROM_REQUEST=false` always uses the configured address.
+- The block list ignores case and percent-encoding, and also applies to episode links.
+
+**Library and pages**
+
+- Failed downloads have a Retry button. The library accepts an audiobook ID on its own, and logs in with the new `PODIMO_REGION` and `PODIMO_LOCALE` settings.
+- The path check on `/setup` only works with `LOCAL_CREDENTIALS=true`.
+- Web pages are no longer cached by the browser.
+
+**New settings**
+
+- `PODIMO_REGION`, `PODIMO_LOCALE` and `STREAM_LINKS_FROM_REQUEST`. An unknown `PODIMO_REGION` or `PODIMO_LOCALE` stops startup. See [[Configuration]].
 
 ## Build from source
 
