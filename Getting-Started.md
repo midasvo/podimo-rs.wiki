@@ -13,7 +13,7 @@ This page takes you from a running podimo-rs to a Podimo show or audiobook in yo
 podimo-rs logs in with an email address and a password. If you log in to Podimo with Apple, Facebook or Google, the web form suggests these steps:
 
 1. Log in to Podimo the way you normally do.
-2. Find the email address of your account on the settings page. With Apple, it can look like `abcdefg@privaterelay.appleid.com`.
+2. Find the email address of your account on the settings page. With Apple, it can be a relay address that ends in `@privaterelay.appleid.com`.
 3. Log out.
 4. Use "Forgot password" with that email address, and set a password with the link Podimo sends you.
 5. Check that you can log in to Podimo with that email address and the new password.
@@ -90,6 +90,12 @@ You can test the URL with curl before you add it to your app. Put it in single q
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' 'YOUR_FEED_URL'
+```
+
+In Windows PowerShell, `curl` is a different command. Use this instead:
+
+```powershell
+curl.exe -sS -o NUL -w '%{http_code}\n' 'YOUR_FEED_URL'
 ```
 
 `200` means the feed works. For any other number, see [[Troubleshooting]].

@@ -32,7 +32,7 @@ This page gets podimo-rs running in Docker, up to the point where you can open i
    docker compose up -d
    ```
 
-3. Open <http://localhost:12104>. You see the web form.
+3. Open <http://localhost:12104>. You see the web form. If Docker runs on another machine, such as a NAS, use that machine's address instead of `localhost`.
 
 The `cache` folder keeps logins and episode lists, so they survive restarts and updates.
 
@@ -51,11 +51,15 @@ docker run -d --name podimo --restart unless-stopped \
 
 ## Check that it runs
 
+Open <http://localhost:12104/healthz>. It shows `{"status":"ok"}`. From a terminal:
+
 ```bash
 curl http://localhost:12104/healthz
 ```
 
-It answers `{"status":"ok"}`. The image has a Docker health check that calls the same address every 30 seconds, so `docker ps` shows whether the container is healthy.
+In Windows PowerShell, type `curl.exe` instead of `curl`.
+
+The image has a Docker health check that calls the same address every 30 seconds, so `docker ps` shows whether the container is healthy.
 
 The log starts with two lines like these:
 
@@ -72,8 +76,25 @@ INFO | 2026-09-27T14:09:28Z | listening on 0.0.0.0:12104
 
 The web form puts `http://localhost:12104` in every feed URL. That address only works on the machine that runs podimo-rs. To use your feeds on your phone:
 
-- **On your home network:** set `PODIMO_HOSTNAME` to the address your phone uses, for example `192.168.1.10:12104`, and restart. Over plain HTTP your Podimo password crosses your network unencrypted; see [[Security]].
+- **On your home network:** set `PODIMO_HOSTNAME` to the address your phone uses. Over plain HTTP, your Podimo password crosses your network unencrypted; see [[Security]].
 - **From anywhere:** put podimo-rs behind a reverse proxy with HTTPS. See [[Reverse Proxy]].
+
+For the home network, add `PODIMO_HOSTNAME` under `environment:` in `compose.yaml`, with the address and port of the machine that runs podimo-rs:
+
+```yaml
+    environment:
+      PODIMO_BIND_HOST: 0.0.0.0:12104
+      PODIMO_HOSTNAME: 192.168.1.10:12104
+      CACHE_DIR: /app/cache
+```
+
+Then apply the change:
+
+```bash
+docker compose up -d
+```
+
+Feed URLs that you create after that use the new address.
 
 ## Image tags
 
