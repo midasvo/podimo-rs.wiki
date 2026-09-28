@@ -10,11 +10,9 @@ This page puts podimo-rs behind a reverse proxy with HTTPS and its own host name
 
 podimo-rs only speaks plain HTTP. HTTPS is the proxy's job.
 
-## Two kinds of links
+## Set the public address
 
-podimo-rs builds two kinds of links, each in its own way.
-
-**Feed URLs** come from the web form. They use `PODIMO_PROTOCOL` and `PODIMO_HOSTNAME`, so set those to your public address:
+The web form builds feed URLs from `PODIMO_PROTOCOL` and `PODIMO_HOSTNAME`. Set them to your public address:
 
 ```yaml
     environment:
@@ -24,33 +22,34 @@ podimo-rs builds two kinds of links, each in its own way.
       CACHE_DIR: /app/cache
 ```
 
-**Episode links** inside a feed point to podimo-rs's `/stream/` route. podimo-rs builds them from the request that fetched the feed, so every client gets links on the address it used itself. Your proxy has to pass that address on.
+## How episode links get their address
 
-## What the proxy has to send
+Episode links inside a feed point to podimo-rs's `/stream/` route. By default, podimo-rs builds them from the request that fetched the feed, so every client gets links on the address it used itself:
 
-For episode links, podimo-rs uses:
+- The host comes from `X-Forwarded-Host`, or else from `Host`. When a header has several values, only the first one counts.
+- The scheme is `https` when `X-Forwarded-Proto` is `https`, and `http` when it has another value.
+- Without `X-Forwarded-Proto`, a request for `PODIMO_HOSTNAME` gets `PODIMO_PROTOCOL`. Any other host gets `http`.
+- Without a usable host header, links use `PODIMO_PROTOCOL://PODIMO_HOSTNAME`.
+- The standard `Forwarded` header is ignored.
 
-- the host from `X-Forwarded-Host`, or else from `Host`;
-- `https` when `X-Forwarded-Proto` is `https`, and `http` in every other case;
-- `PODIMO_PROTOCOL://PODIMO_HOSTNAME` only when there is no usable host header at all.
-
-When a header has several values, only the first one counts. The standard `Forwarded` header is ignored.
+With `PODIMO_HOSTNAME=podimo.example.com` and `PODIMO_PROTOCOL=https`:
 
 | The feed request arrives with | Episode links start with |
 | --- | --- |
 | `X-Forwarded-Proto: https` and `X-Forwarded-Host: podimo.example.com` | `https://podimo.example.com` |
-| `Host: podimo.example.com`, but no `X-Forwarded-Proto` | `http://podimo.example.com` |
+| `Host: podimo.example.com`, no `X-Forwarded-Proto` | `https://podimo.example.com` |
+| `Host: podimo.example.com` and `X-Forwarded-Proto: http` | `http://podimo.example.com` |
 | `Host: 127.0.0.1:12104`, because the proxy replaced it | `http://127.0.0.1:12104` |
 | `Host: podimo:12104`, from a container on the same Docker network | `http://podimo:12104` |
-| No `Host` header | `PODIMO_PROTOCOL://PODIMO_HOSTNAME` |
+| No `Host` header | `https://podimo.example.com` |
 
-So your proxy has to:
+## What the proxy has to do
 
-- pass the public host name, in `Host` or in `X-Forwarded-Host`;
-- send `X-Forwarded-Proto: https`;
-- serve podimo-rs at the root of the host name. Episode links always start with `/stream/`, so an address like `https://example.com/podimo/` doesn't work.
+- Pass the public host name on, in `Host` or in `X-Forwarded-Host`.
+- Send `X-Forwarded-Proto: https`. Without it, links are still `https` as long as the host is `PODIMO_HOSTNAME`.
+- Serve podimo-rs at the root of the host name. Episode links always start with `/stream/`, so an address like `https://example.com/podimo/` doesn't work.
 
-[#29](https://github.com/midasvo/podimo-rs/issues/29) tracks support for proxies that can't do this.
+If your proxy replaces `Host` with the internal address and can't be changed, set `STREAM_LINKS_FROM_REQUEST=false`. Episode links then always use `PODIMO_PROTOCOL://PODIMO_HOSTNAME`, for every client.
 
 ## Examples
 
@@ -80,20 +79,6 @@ server {
 }
 ```
 
-On a shared instance, also block `/setup` (see [[Security]]). In Caddy, add this line inside the site block:
-
-```caddyfile
-	respond /setup* 404
-```
-
-In nginx, add this block next to `location /`:
-
-```nginx
-    location ^~ /setup {
-        return 404;
-    }
-```
-
 ## Check the episode links
 
 Fetch a feed through the proxy and look at the first episode link. curl asks for your Podimo password:
@@ -106,7 +91,7 @@ It should print `<enclosure url="https://podimo.example.com/stream/`. If it show
 
 ## One instance for the internet and your own network
 
-Because episode links follow the address of the request, one instance can serve both your phone through the proxy and a container on your own Docker network, such as Audiobookshelf.
+Because episode links follow the address of the request, one instance can serve both your phone through the proxy and a container on your own Docker network, such as Audiobookshelf. This needs `STREAM_LINKS_FROM_REQUEST` left on.
 
 ```mermaid
 flowchart LR

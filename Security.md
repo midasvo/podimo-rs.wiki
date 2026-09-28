@@ -27,7 +27,8 @@ After a login, podimo-rs keeps Podimo's login token and reuses it. The token giv
 
 - Tokens are saved under a SHA-256 hash of the email address and password, in `CACHE_DIR/tokens/<hash>.json`, so they survive a restart.
 - With `STORE_TOKENS_ON_DISK=false`, tokens stay in memory only, and every account logs in again after a restart.
-- A token is reused for `TOKEN_CACHE_TIME`, 5 days by default. Expired files stay on disk until they're overwritten.
+- A token is reused for `TOKEN_CACHE_TIME`, 5 days by default. When Podimo rejects a saved token earlier, podimo-rs deletes it and logs in again on the next request.
+- Expired token files stay on disk until they're overwritten.
 - podimo-rs doesn't write passwords to its cache or its log.
 
 To make podimo-rs forget every saved login, stop it, delete the `tokens` folder in `CACHE_DIR`, and start it again.
@@ -36,9 +37,10 @@ To make podimo-rs forget every saved login, stop it, delete the `tokens` folder 
 
 Episode links (`/stream/…`) carry Podimo's signed link to the audio in their path. That signature is the credential, so podimo-rs doesn't ask for a login there.
 
-- podimo-rs only follows the link if it points to an `https` playlist (`.m3u8`) on a host that ends in `.podimo.com`.
+- podimo-rs only fetches playlists, segments and redirects over `https` from hosts that end in `.podimo.com`.
 - Anyone who has an episode link can play that episode, as long as Podimo's signature is valid.
-- Every MP3 download is re-encoded, and the number of `.m4a` downloads at the same time isn't limited ([#26](https://github.com/midasvo/podimo-rs/issues/26)).
+- A prepared `.m4a` file is kept for up to an hour after its last download. During that time, every link to the same episode gets the kept file, whatever signature the link carries.
+- At most 16 episode downloads run at the same time, 4 of them as MP3. Further requests wait up to 10 seconds for a free slot, then get `503` with `Retry-After`.
 
 ## Pages anyone can open
 
@@ -48,23 +50,24 @@ These pages don't ask for a login:
 | --- | --- |
 | `/` | Build feed URLs. The form doesn't contact Podimo. |
 | `/healthz` | See that podimo-rs runs. |
-| `/setup` | See the library settings, also when the library is off. Its path check (`/setup/test-path`) tells whether any path on the server exists and is writable, by writing and deleting a small test file there ([#23](https://github.com/midasvo/podimo-rs/issues/23)). |
-| `/library` | When the library is on: add, forget and download audiobooks, with the owner's Podimo account. |
+| `/setup` | See whether the library is on. With `LOCAL_CREDENTIALS=true`, also check whether any path on the server exists and is writable; the check writes and deletes a small test file there. |
+| `/library` | When the library is on: add, retry, forget and download audiobooks, with the owner's Podimo account. |
 | `/stream/…` | Play an episode, given a link from a feed. |
 
-The Docker image runs podimo-rs as root, so that test file is written as root.
+The Docker image runs podimo-rs as root, so that test file and all downloads are written as root.
 
 ## What users of one instance share
 
-- **Logins:** each account has its own token.
-- **Episode lists, audiobook details and signed audiobook links:** these are cached per show or audiobook, not per account. Everyone who requests the same show within `PODCAST_CACHE_TIME` gets the feed that the first request produced, including its signed links ([#24](https://github.com/midasvo/podimo-rs/issues/24)).
+- **Logins, episode lists, audiobook details and signed audiobook links** are kept per account.
+- **File sizes** of directly linked episodes and audiobooks are shared.
+- **Prepared `.m4a` episode files** are shared: when two users download the same episode within an hour, podimo-rs fetches it once.
 - **Cookies:** all requests to Podimo share one cookie store.
 
 ## Logs
 
-- `DEBUG=true` prints `PODIMO_EMAIL` and the full `HTTP_PROXY` value at startup. A proxy URL with `user:password@` in it ends up in the log.
-- When a request through ScraperAPI or ZenRows fails, the error message can contain the API key. It lands in the log, and for the library also on the `/library` page ([#22](https://github.com/midasvo/podimo-rs/issues/22)). If others could see either, create a new key.
-- Remove your email address, feed URLs and keys before you share a log.
+- `DEBUG=true` prints `PODIMO_EMAIL` at startup. For `HTTP_PROXY`, `SCRAPER_API` and `ZENROWS_API` it only prints whether they're set.
+- Error messages about ScraperAPI or ZenRows name only the service's host, not the API key.
+- Remove your email address and feed URLs before you share a log.
 
 ## What a proxy can see
 
@@ -76,10 +79,9 @@ The Docker image runs podimo-rs as root, so that test file is written as root.
 - Serve it over HTTPS only, through a reverse proxy. Don't expose port 12104 to the internet.
 - Keep `LOCAL_CREDENTIALS=false` and the library off.
 - Set `STORE_TOKENS_ON_DISK=false`, or make sure only you can read `CACHE_DIR`.
-- Block `/setup` at the reverse proxy. [[Reverse Proxy]] shows how.
 - Leave `DEBUG` off.
 - If you need a proxy, prefer `HTTP_PROXY` over a scraper service.
-- Keep in mind that cached feeds are shared between accounts, and that every user needs their own Podimo subscription.
+- Every user needs their own Podimo subscription.
 - Update the image regularly.
 
 ## Next
