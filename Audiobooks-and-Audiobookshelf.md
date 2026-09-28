@@ -44,6 +44,8 @@ The library downloads books into a folder, laid out as `<Author>/<Title>/` with 
          LOCAL_CREDENTIALS: "true"
          PODIMO_EMAIL: you@example.com
          PODIMO_PASSWORD: your-password
+         PODIMO_REGION: nl
+         PODIMO_LOCALE: nl-NL
          ENABLE_LIBRARY: "true"
          LIBRARY_DIR: /library
        volumes:
@@ -51,7 +53,7 @@ The library downloads books into a folder, laid out as `<Author>/<Title>/` with 
          - ./audiobooks:/library
    ```
 
-   This file now contains your Podimo password, so keep it private.
+   This file now contains your Podimo password, so keep it private. Set `PODIMO_REGION` and `PODIMO_LOCALE` to your account's region and language; [[Configuration]] lists the values.
 
 2. Start it and check the log. If it says `ENABLE_LIBRARY=true requires LOCAL_CREDENTIALS=true — disabling library.`, `LOCAL_CREDENTIALS` isn't on.
 
@@ -62,18 +64,17 @@ The library downloads books into a folder, laid out as `<Author>/<Title>/` with 
 
    With **Probe another path** you can test any folder the way podimo-rs sees it, before you change a volume. The probe writes and deletes a small test file.
 
-4. Open `/library`, paste an audiobook link and click **Add to library**. podimo-rs logs in, fetches the book's details, and downloads the cover and the audio in the background.
+4. Open `/library`, paste an audiobook link or ID, and click **Add to library**. podimo-rs logs in, fetches the book's details, and downloads the cover and the audio in the background.
 
-5. Reload the page to follow the download. The page doesn't update by itself. A book goes from Queued to Downloading with a percentage, and ends as Ready, with a **Download .mp3** button, or as Failed, with the reason.
+5. Reload the page to follow the download; it doesn't update by itself. A book goes from Queued to Downloading with a percentage, and ends as Ready, with a **Download .mp3** button, or as Failed, with the reason and a **Retry** button.
 
-Use a reload rather than a link to `/library`: following a link can show a copy of the page up to 15 minutes old ([#34](https://github.com/midasvo/podimo-rs/issues/34)).
+### Which input the library accepts
 
-### Which links the library accepts
+- An audiobook ID on its own.
+- A link with `/audiobook/` or `/audioboek/` and an ID, like `https://open.podimo.com/audiobook/<ID>`.
+- Not podimo.com's `/audiobooks/` links: they get "That looks like a podcast URL. The library only stores audiobooks." Change `/audiobooks/` to `/audiobook/`, or paste only the ID.
 
-- Links with `/audiobook/` or `/audioboek/` and an ID, like `https://open.podimo.com/audiobook/<ID>`.
-- Not an ID on its own, and not podimo.com's `/audiobooks/` links. Both get "That looks like a podcast URL. The library only stores audiobooks." ([#34](https://github.com/midasvo/podimo-rs/issues/34)). Change `/audiobooks/` to `/audiobook/`.
-
-The library always logs in with region `nl` and locale `nl-NL` ([#34](https://github.com/midasvo/podimo-rs/issues/34)).
+The library logs in with `PODIMO_REGION` and `PODIMO_LOCALE`, `nl` and `nl-NL` by default.
 
 ## What's on disk
 
@@ -87,7 +88,7 @@ LIBRARY_DIR/
       podimo-state.json
 ```
 
-- `<Author>` holds all authors, separated by commas. Characters that file names can't hold (`/ \ : * ? " < > |`) become spaces, and long names are cut to 200 characters.
+- `<Author>` holds all authors, separated by commas. Characters that file names can't hold (`/ \ : * ? " < > |`) become spaces, and each name is cut to 200 bytes.
 - While a download runs, the audio is `<Title>.mp3.partial`. podimo-rs renames it when the download is complete.
 - `metadata.json` has the title, authors, narrators, description, year and publisher.
 - `podimo-state.json` is podimo-rs's own record of the book: its ID, status, progress and any error.
@@ -99,18 +100,16 @@ The Docker image runs podimo-rs as root, so the folders and files it creates bel
 Mount the same folder into Audiobookshelf and add it to a book library there. podimo-rs is careful with a folder that also holds your own books:
 
 - It doesn't add a book when its `<Author>/<Title>` folder already exists. The error names the folder.
-- **Forget** only deletes `podimo-state.json`. The audio, the cover and `metadata.json` stay, so Audiobookshelf keeps seeing the book.
+- **Forget** deletes only `podimo-state.json` and an unfinished `<Title>.mp3.partial`. The audio, the cover and `metadata.json` stay, so Audiobookshelf keeps seeing the book.
 - It never deletes files it didn't create.
 
-## After a restart
+Because the folder stays after **Forget**, adding the same book again is refused until you move or delete its `<Author>/<Title>` folder yourself.
 
-Books that were Queued or Downloading when podimo-rs stopped come back as Failed, with the reason "interrupted by restart". podimo-rs doesn't resume them, and there is no retry button yet ([#35](https://github.com/midasvo/podimo-rs/issues/35)). To download such a book again:
+## Failed downloads
 
-1. Click **Forget** on the book.
-2. Delete its `<Author>/<Title>` folder yourself.
-3. Add the book again.
+A download that fails shows the reason and a **Retry** button. Books that were Queued or Downloading when podimo-rs stopped come back as Failed, with the reason "interrupted by restart".
 
-The same steps apply to a download that failed for another reason.
+**Retry** fetches the book's details again, logging in first if there's no saved login, and restarts the download in the same folder.
 
 ## Links with `&amp;`
 
@@ -119,8 +118,7 @@ Some clients leave `&amp;` in a feed URL instead of turning it into `&`. The par
 ## Known gaps
 
 - **No chapters.** Podimo delivers an audiobook as one audio file without chapter marks.
-- **No retry button** for failed downloads ([#35](https://github.com/midasvo/podimo-rs/issues/35)).
-- **Region and locale are fixed** for the library, and it doesn't accept an ID on its own ([#34](https://github.com/midasvo/podimo-rs/issues/34)).
+- **podimo.com's `/audiobooks/` links** aren't recognized, by the web form or by the library.
 
 ## Next
 
