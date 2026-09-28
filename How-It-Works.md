@@ -1,5 +1,3 @@
-# How It Works
-
 This page explains what happens inside podimo-rs, for self-hosters and contributors. For the code itself, see the maintainer's code map, [CLAUDE.md](https://github.com/midasvo/podimo-rs/blob/main/CLAUDE.md).
 
 ## The request flow
@@ -23,7 +21,7 @@ sequenceDiagram
     end
     P-->>App: RSS feed, streamed episodes link to /stream/
     App->>P: GET /stream/TOKEN/EPISODE.m4a
-    alt m4a file not prepared yet
+    opt m4a file not prepared yet
         P->>CDN: Playlist, then all segments, 8 at a time
         P->>P: MPEG-TS to AAC, then ffmpeg to an MP4 file
     end

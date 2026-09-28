@@ -1,5 +1,3 @@
-# Audiobooks and Audiobookshelf
-
 podimo-rs offers two ways to get Podimo audiobooks outside the Podimo app: an audiobook feed, or a library that downloads books as files.
 
 | | Audiobook feed | Library |

@@ -1,5 +1,3 @@
-# Installation
-
 This page gets podimo-rs running in Docker, up to the point where you can open its web form. It also covers image tags, updating and building from source.
 
 **You need:**

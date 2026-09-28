@@ -1,5 +1,3 @@
-# Configuration
-
 podimo-rs reads its settings from environment variables when it starts. This page lists every setting it reads, grouped like [`.env.example`](https://github.com/midasvo/podimo-rs/blob/main/.env.example).
 
 ## How settings are read

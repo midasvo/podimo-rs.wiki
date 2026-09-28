@@ -1,5 +1,3 @@
-# Stream Formats
-
 Podimo streams episodes as HLS: a playlist of short audio segments, which podcast apps can't download as one file. podimo-rs fetches the segments and serves each such episode as a single file. `STREAM_FORMAT` picks the file type that feeds link to.
 
 ## m4a or mp3

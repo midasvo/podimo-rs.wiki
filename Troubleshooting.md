@@ -1,5 +1,3 @@
-# Troubleshooting
-
 Find the symptom, check the log line, and apply the fix.
 
 ## Get useful logs

@@ -1,5 +1,3 @@
-# Security
-
 podimo-rs logs in to Podimo with your account and keeps some of that login around. This page explains where your login goes and how to run an instance safely.
 
 ## Two ways to log in

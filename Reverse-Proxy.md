@@ -1,5 +1,3 @@
-# Reverse Proxy
-
 This page puts podimo-rs behind a reverse proxy with HTTPS and its own host name, so your apps can reach it from anywhere.
 
 **You need:**

@@ -1,5 +1,3 @@
-# Getting Started
-
 This page takes you from a running podimo-rs to a Podimo show or audiobook in your podcast app.
 
 **You need:**

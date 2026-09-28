@@ -1,5 +1,3 @@
-# Contributing
-
 This page gets you from a fresh clone to a change that passes CI. For a map of the code, read [CLAUDE.md](https://github.com/midasvo/podimo-rs/blob/main/CLAUDE.md) and [[How It Works]].
 
 **You need:**

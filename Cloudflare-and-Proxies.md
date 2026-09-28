@@ -1,5 +1,3 @@
-# Cloudflare and Proxies
-
 This page helps when Podimo blocks the server that runs podimo-rs. It explains the three proxy settings and what each one can see.
 
 ## Why it happens
