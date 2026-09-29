@@ -97,6 +97,17 @@ Log lines behind a 500:
 | `/setup` shows "Doesn't exist" or "Read-only (or no permission)" for `LIBRARY_DIR`. | The folder isn't mounted, or podimo-rs can't write to it. | Fix the volume, and check it with **Probe another path**. |
 | `/setup/test-path` answers "Path probing is only available with LOCAL_CREDENTIALS=true." | Path checks are off on instances without `LOCAL_CREDENTIALS=true`. | Only needed for the library, which needs `LOCAL_CREDENTIALS=true` anyway. |
 
+## Dev container
+
+[[Contributing]] explains how to open the dev container.
+
+| Symptom or message | Cause | Fix |
+| --- | --- | --- |
+| The container doesn't start, and the error names `127.0.0.1:12104`. | The container publishes port 12104 on your machine, and something else has it: the dev container of another checkout, or podimo-rs outside the dev container, with `cargo run` or in Docker. | Stop the other one. `docker ps` shows which container has the port. |
+| Cargo or rust-analyzer fails with `Permission denied` for a path in `target/`. | `target/` is a Docker volume, and a new volume belongs to root until the container's `postCreateCommand` hands it to your user, `vscode`. That hasn't happened yet, or it failed. | Wait for `postCreateCommand` to finish, then try again. If it failed, run the command yourself: `sudo chown $(id -u):$(id -g) target`. |
+| Builds are slow, and the checkout is on a Windows drive. | Cargo is slow on a folder shared from Windows, so the container builds into a Docker volume instead: one per checkout, apart from the `target/` folder on Windows. A new volume is empty, so the first build compiles everything. | Let the first build finish. Later builds only compile what changed. |
+| A change to `.devcontainer/` has no effect. | The container still runs from the old files. | Rebuild the container: *Dev Containers: Rebuild Container* in VS Code, *Codespaces: Rebuild Container* in Codespaces. Zed doesn't rebuild it by itself: stop the container (`docker kill <container>`), then open the folder in the container again. |
+
 ## Known limitations
 
 - The web form and the library don't recognize podimo.com's `/audiobooks/` links, podimo.com's show pages don't contain a show's ID, and episode pages give the episode's ID. See [[Getting Started]].

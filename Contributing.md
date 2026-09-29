@@ -1,8 +1,37 @@
 This page gets you from a fresh clone to a change that passes CI. For a map of the code, read [CLAUDE.md](https://github.com/midasvo/podimo-rs/blob/main/CLAUDE.md) and [[How It Works]].
 
-**You need:**
+## Dev container
+
+The easiest way in is the [dev container](https://containers.dev) in `.devcontainer/`. It has everything the build and the tests need, so you don't have to install Rust, a C compiler or ffmpeg. Open it with one of these:
+
+- **GitHub Codespaces:** use the *Open in GitHub Codespaces* button in the [README](https://github.com/midasvo/podimo-rs#development). It runs in your browser, so there's nothing to install.
+- **Zed:** open your checkout and accept the prompt to open it in a dev container. You need Docker.
+- **VS Code:** install the Dev Containers extension and run *Dev Containers: Reopen in Container*. You need Docker.
+
+It's Debian bookworm with Rust, `rustfmt`, `clippy`, `rust-analyzer` and ffmpeg. The Docker image of podimo-rs uses the same Debian release, so the tests run against the same ffmpeg.
+
+Good to know:
+
+- `target/` is a Docker volume, one per checkout. That's faster than a folder shared from Windows or macOS, and keeps the container's build apart from a native one. Old volumes stay behind. To list them, and remove one you no longer need:
+
+  ```bash
+  docker volume ls --filter name=podimo-rs-target
+  docker volume rm <name>
+  ```
+
+- `cargo run` answers on <http://localhost:12104>. The container publishes the port on your machine's loopback address only, so other devices on your network can't reach it. In Codespaces, open the port from the Ports view.
+- The container sets `PODIMO_BIND_HOST=0.0.0.0:12104`, and that wins over `.env`: the published port arrives on the container's network interface, not on its loopback.
+- `.gitattributes` checks text files out with LF, on Windows too. That way git in the container, which has no `core.autocrlf`, doesn't see a Windows checkout as modified.
+- After you change `.devcontainer/`, rebuild the container: *Dev Containers: Rebuild Container* in VS Code, *Codespaces: Rebuild Container* in Codespaces. Zed doesn't rebuild it by itself: stop the container (`docker kill <container>`), then open the folder in the container again.
+
+If something goes wrong, see the Dev container section of [[Troubleshooting]].
+
+## Without the dev container
+
+You need:
 
 - Rust 1.88 or newer, with `rustfmt` and `clippy`. 1.88 is the minimum in `Cargo.toml`; CI builds with the current stable Rust.
+- A C compiler. Some dependencies build C code.
 - `ffmpeg` and `ffprobe` on your `PATH`. The transcode tests run both.
 - On Windows with the GNU toolchain, also `dlltool` from MinGW-w64 on your `PATH`.
 
@@ -14,6 +43,8 @@ cd podimo-rs
 cp .env.example .env
 cargo run --bin podimo-rs
 ```
+
+In the dev container, the terminal opens in your checkout, so skip `git clone` and `cd`.
 
 It listens on <http://127.0.0.1:12104>. [[Configuration]] lists all settings.
 
@@ -33,6 +64,8 @@ CI also sets `RUSTFLAGS="-D warnings"` for all steps, so a warning in test code 
 RUSTFLAGS="-D warnings" cargo test --all --locked
 ```
 
+When a pull request or a push to `main` changes `.devcontainer/`, the Dev container workflow also builds the dev container and runs fmt, clippy and the tests in it. That way a change there can't break the container unnoticed.
+
 ## Tests
 
 - Unit tests sit next to the code. Integration tests are in `crates/podimo-rs/tests/`.
@@ -48,6 +81,7 @@ RUSTFLAGS="-D warnings" cargo test --all --locked
 
 - Every Monday before 08:00 (Europe/Amsterdam), it opens a lock file update with everything the `Cargo.toml` version ranges allow, and merges it itself once CI passes. That way `latest` picks up compatible crate releases every week.
 - Versions outside a `Cargo.toml` range are breaking changes. They get their own pull request, which is merged by hand. So do Docker updates and GitHub Actions updates.
+- Renovate also updates the dev container's base image in `.devcontainer/Dockerfile`. Merge those by hand too, like other Docker updates, once the Dev container workflow passes.
 - The `renovate-config.yml` workflow validates `.github/renovate.json5` whenever it changes.
 - The image workflow doesn't run on pull requests. After merging a GitHub Actions update, watch its run on `main`.
 

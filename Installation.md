@@ -164,7 +164,7 @@ These are the changes on `latest` that you notice.
 
 ## Build from source
 
-You need Rust 1.88 or newer. To serve episodes, ffmpeg has to be on your `PATH`.
+You need Rust 1.88 or newer and a C compiler. To serve episodes, ffmpeg has to be on your `PATH`. If you want to work on the code, [[Contributing]] has a dev container with all of this ready.
 
 ```bash
 git clone https://github.com/midasvo/podimo-rs.git
